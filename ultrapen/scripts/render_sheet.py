@@ -23,7 +23,7 @@ DEFAULT_CFG = {
     'paper': 'A4', 'orientation': 'landscape', 'pages': 2, 'columns': 4,
     'margins_mm': {'left': 6.0, 'right': 6.0, 'top': 5.0, 'bottom': 5.0}, 'gutter_mm': 5.0,
     'header': {'text': '', 'page_numbers': True, 'size': 1.3},
-    'column_rules': True,
+    'column_rules': True, 'paper_style': 'plain', 'paper_spacing_mm': 7.0,
     'fill_max': 0.93,                 # the last column may be at most this full
     'xh_range_mm': [0.6, 3.0], 'search_steps': 14,
     'seed': 11, 'render_seed': 99,
@@ -45,6 +45,11 @@ def load_cfg(path):
                 cfg[k].update(v)
             else:
                 cfg[k] = v
+    if cfg['paper_style'] not in ('plain', 'ruled', 'grid'):
+        raise ValueError('paper_style must be plain, ruled or grid')
+    spacing = cfg['paper_spacing_mm']
+    if type(spacing) not in (int, float) or not math.isfinite(spacing) or spacing <= 0:
+        raise ValueError('paper_spacing_mm must be a positive number')
     return cfg
 
 
@@ -184,6 +189,23 @@ def item_key(it, XH, colw, rs):
     return (it.ck, it.kind, it.li, round(XH, 9), round(colw, 9), rs)
 
 
+def draw_paper(rgb, geo, cfg, px):
+    """Draw directly on the page below the cached ink, anchored at the margins."""
+    left, top = geo.ML * px, geo.MT * px
+    area = rgb[round(top):round((geo.H - geo.MB) * px), round(left):round((geo.W - geo.MR) * px)]
+    step = max(1, cfg['paper_spacing_mm'] * px)
+    width = max(1, round(0.12 * px))
+
+    def rules(rows, start):
+        for i in range(math.ceil(len(rows) / step)):
+            at = round(start + i * step) - round(start)
+            rows[max(0, at - width // 2):at + (width + 1) // 2] = (212, 225, 237)
+
+    rules(area, top)
+    if cfg['paper_style'] == 'grid':
+        rules(area.swapaxes(0, 1), left)
+
+
 def draw_pages(cols, geo, cfg, xh_mm, dpi, placed=None, cache=None, check=None):
     """draw the pages; yields one RGB array per page.  placed: a list that receives where every item went (page,
     column, mm box, line tilt, element id).  The random draws at this stage (line tilts, rules, header) are keyed
@@ -205,6 +227,9 @@ def draw_pages(cols, geo, cfg, xh_mm, dpi, placed=None, cache=None, check=None):
     col_top = (geo.MT + geo.header_mm(xh_mm)) * PXMM
     for p in range(npages):
         cv = E.Canvas(W, H, XH)
+        lined = cfg.get('paper_style', 'plain') != 'plain'
+        if lined:
+            draw_paper(cv.rgb, geo, cfg, PXMM)
         dkey = None
         if cache is not None:     # the page's header and column rules depend on these only
             dkey = ('page', p, round(XH, 9), W, H, rs, repr(sorted(E.HAND.items())), json.dumps(E.STYLE, sort_keys=True,
@@ -243,7 +268,7 @@ def draw_pages(cols, geo, cfg, xh_mm, dpi, placed=None, cache=None, check=None):
                     got = {'r': rec.raster(), 'bend': bend}
                     if key is not None:
                         cache.put(key, got)
-                cv.paste(got['r'], ox, oy)
+                cv.paste(got['r'], ox, oy, opaque_figures=lined)
                 if col is not None and it.kind in ('line', 'display'):
                     if 'ink' not in got:
                         got['ink'] = got['r'].ink()

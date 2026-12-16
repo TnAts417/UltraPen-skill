@@ -290,6 +290,10 @@ python3 "$SKILL/scripts/hwcs.py" ingest extra.pdf
 python3 "$SKILL/scripts/hwcs.py" render --final chinese
 ~~~
 
+To compare paper backgrounds, add `"paper_style": "grid", "paper_spacing_mm": 5` to
+`hwcs/config.json` and repeat the preview. Try `"ruled"` and then `"plain"` with the same
+document. The template and page size are unchanged.
+
 Check the Han spacing evidence in `hwcs/lib/style.json` after ingest and compare the
 calibration images in `hwcs/lib/review/`. The final PDF is `hwcs/out/sheet.pdf`.
 Reuse `hwcs/chinese_handwriting_library.zip` with `start --library` on the next sheet.
@@ -307,8 +311,10 @@ as the last argument to retain the results.
   change; shapes are never warped (that made strokes look shaky), and rotation and slant stay small
   (1 degree, 0.02). With the sentence and formula pages, the size and baseline wobble are the
   writer's own.
-- Background is pure white. Ink and heading colours come from `config.json`, and `[[#hex|text]]`
-  colours inline text.
+- Pages default to white. In `config.json`, set `paper_style` to `plain`, `ruled` or `grid`.
+  The default `paper_spacing_mm` is 7 (roughly one line at a 2.5 mm x-height). Use a
+  positive number to change it. Guides start at the margins and do not snap text to lines.
+  Ink and heading colours come from `config.json`, and `[[#hex|text]]` colours inline text.
 - Figures are pasted unchanged (auto-trimmed; `[fig f.png 0.7 trim=0]` or `crop=x0,y0,x1,y1`), or drawn
   by hand in the writer's pen: a `.sketch` description (`[fig f.sketch 0.8]`, best) or a picture traced
   (`[fig f.png 0.8 hand notext]`); `$H sketch` previews one alone. How, and the prompt for an image model:

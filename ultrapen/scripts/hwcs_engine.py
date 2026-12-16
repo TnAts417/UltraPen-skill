@@ -2801,7 +2801,7 @@ class Canvas:
         hh, ww = min(hh, self.H - y0), min(ww, self.W - x0)
         self.rgb[y0:y0 + hh, x0:x0 + ww] = np.minimum(self.rgb[y0:y0 + hh, x0:x0 + ww], a[:hh, :ww])
 
-    def paste(self, r, ox, oy):
+    def paste(self, r, ox, oy, opaque_figures=False):
         """draw a Raster (what a Recorder recorded) with its origin at whole pixels (ox, oy): exactly what drawing
         the item here would have done (max-blending is order-free; highlighter strokes go to their layers under
         the ink; figures as in image())"""
@@ -2813,7 +2813,8 @@ class Canvas:
             x0, y0 = x0 + ox, y0 + oy
             hh, ww = a.shape[:2]
             hh, ww = min(hh, self.H - y0), min(ww, self.W - x0)
-            self.rgb[y0:y0 + hh, x0:x0 + ww] = np.minimum(self.rgb[y0:y0 + hh, x0:x0 + ww], a[:hh, :ww])
+            dest = self.rgb[y0:y0 + hh, x0:x0 + ww]
+            dest[:] = a[:hh, :ww] if opaque_figures else np.minimum(dest, a[:hh, :ww])
 
     def compose(self):
         """the page: every colour layer blended over the white page and the figures, in integers and only inside
