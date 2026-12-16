@@ -270,6 +270,36 @@ When the user asks what a control or a habit means ("what is word_dy?"), answer 
   `O`) and that a supplement template replaces them (step 5). Say whether the habits were
   calibrated, and which ones kept the defaults because the sheet does not use them.
 
+## Chinese example
+
+Use a fresh work directory outside the repository. Set `SKILL` to the absolute path of the
+`ultrapen` folder. The first command converts the TeX source and plans the template.
+A PDF of notes without the template markers cannot be passed to this ingest workflow.
+
+~~~bash
+python3 "$SKILL/scripts/hwcs.py" start "$SKILL/examples/chinese/sheet.tex" --paper A4 --effort quick
+# Fill hwcs/template/template.pdf by hand (step 3). Save the completed pages as filled.pdf.
+python3 "$SKILL/scripts/hwcs.py" ingest filled.pdf
+python3 "$SKILL/scripts/hwcs.py" render --preview
+# Append the second paragraph once. Only 检 and 查 are new Chinese characters.
+printf '\n\n' >> hwcs/content.md
+cat "$SKILL/examples/chinese/more.md" >> hwcs/content.md
+python3 "$SKILL/scripts/hwcs.py" supplement
+# Fill hwcs/supplement1/template.pdf and save it as extra.pdf.
+python3 "$SKILL/scripts/hwcs.py" ingest extra.pdf
+python3 "$SKILL/scripts/hwcs.py" render --final chinese
+~~~
+
+Check the Han spacing evidence in `hwcs/lib/style.json` after ingest and compare the
+calibration images in `hwcs/lib/review/`. The final PDF is `hwcs/out/sheet.pdf`.
+Reuse `hwcs/chinese_handwriting_library.zip` with `start --library` on the next sheet.
+Keep both the work folder and archive private.
+
+For an offline test with printed samples, run `python3 tests/test_chinese_example.py`
+from the repository root. It fills boxes and Chinese lines separately, checks the PDF
+against the PNG and reopens the library on Letter paper. Pass a fresh output directory
+as the last argument to retain the results.
+
 ## Notes
 
 - Variation comes mainly from the writer's own variants: the same letter picks different variants

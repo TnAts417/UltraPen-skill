@@ -148,6 +148,10 @@ in [SKILL.md](ultrapen/SKILL.md).
 
 ## Examples
 
+- **Chinese:** [mixed text, math and a follow-up paragraph](ultrapen/examples/chinese/).
+  The [offline walkthrough](ultrapen/SKILL.md#chinese-example) uses your own collected glyphs.
+  Missing characters need samples. Font coverage depends on the local font.
+
 - **Cheat sheet:** 2 pages of math and statistics, A4 landscape, 4 columns, in
   [`examples/math-stats/`](ultrapen/examples/math-stats/). Rendered in the author's
   handwriting: [page 1](docs/images/example-page1.png) · [page 2](docs/images/example-page2.png) ·
