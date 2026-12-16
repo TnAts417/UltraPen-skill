@@ -195,6 +195,11 @@ def allocate(freq, real, effort, returning, extra=''):
     seq = []
     for k in range(max(need.values(), default=0)):  # round robin: copies of a character land far apart
         seq += [ch for ch in order if need[ch] > k]
+    # Keep the Latin and math slots. Spend the first CJK round on coverage.
+    rounds = [(k + bool(real.get(ch)), -freq.get(ch, 0), ch)
+              for ch in order if CS.is_cjk(ch) for k in range(need[ch])]
+    slots = (ch for _, _, ch in sorted(rounds, key=lambda row: row[:2]))
+    seq = [next(slots) if CS.is_cjk(ch) else ch for ch in seq]
     anchors = MT.anchor_letters(seq) if seq else []
     return want, need, seq + anchors, anchors
 
@@ -541,13 +546,16 @@ def main():
     minutes = (len(seq) * SECONDS['box'] + len(sentences) * SECONDS['sentence'] +
                len(formulas) * SECONDS['formula']) / 60
     groups = Counter(CS.group(ch) for ch in freq)
+    total = sum(n for ch, n in need.items() if CS.is_cjk(ch))
+    missing = sum(1 for ch in need if CS.is_cjk(ch) and not real.get(ch))
     plan = {'content': os.path.abspath(a.content), 'config': os.path.abspath(a.config) if a.config else None,
             'library': os.path.abspath(libdir) if libdir else None, 'effort': a.effort,
             'template_id': template_id if npages else None, 'template': pdf if npages else None,
             'layout': lay, 'pages': npages, 'paper': paper, 'minutes': round(minutes, 1),
             'inventory': {'characters': ''.join(sorted(freq, key=CS.sort_key)), 'counts': dict(freq),
                           'groups': dict(groups)},
-            'boxes': {'total': len(seq), 'copies': need, 'wanted': want, 'anchors': ''.join(anchors),
+            'boxes': {'cjk': dict(missing=missing, extra=total - missing, total=total),
+                      'total': len(seq), 'copies': need, 'wanted': want, 'anchors': ''.join(anchors),
                       'have': {ch: real.get(ch, 0) for ch in want}},
             'sentences': sentences, 'sentences_from_sheet': from_sheet,
             'formulas': [{k: v for k, v in f.items()} for f in formulas],
@@ -561,6 +569,8 @@ def main():
     print(f'sheet: {a.content}  ({cfg["pages"]} page(s) x {geo.NCOL} columns)')
     print(f'characters on the sheet: {len(freq)} different, {sum(freq.values())} in total  (' +
           ', '.join(f'{g} {n}' for g, n in groups.most_common()) + ')')
+    if any(map(CS.is_cjk, want)):
+        print(f'CJK boxes: {missing} missing characters + {total - missing} extra variants = {total} total')
     if returning:
         new = [ch for ch in sorted(freq, key=CS.sort_key) if real.get(ch, 0) == 0]
         print(f'library {libdir}: {len(real)} characters in your handwriting; new for this sheet: '

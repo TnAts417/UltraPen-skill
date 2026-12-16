@@ -119,10 +119,8 @@ def test_templates(root):
         raise AssertionError('Missing glyphs accepted')
 
 
-def test_collection(root):
-    out = root / 'Letter'
+def fill_cells(out):
     layout = out / 'template_layout.json'
-    lib = root / 'lib'
     px = 300 / 25.4
     font_data = fitz.Font('china-s').buffer
     latin = ImageFont.truetype(MT.default_font(), 97)
@@ -146,8 +144,16 @@ def test_collection(root):
                 ImageDraw.Draw(ink).text((w // 2 + dx, h // 2 + dy), ch, font=font, fill=255, anchor='mm')
                 page.paste(0, (x, y, x + w, y + h), ink)
                 truth[ch] = np.asarray(ink) > 127
-            files.append(root / f"filled{pg['page']}.png")
+            files.append(out / f"filled{pg['page']}.png")
             page.save(files[-1])
+    return files, truth
+
+
+def test_collection(root):
+    out = root / 'Letter'
+    files, truth = fill_cells(out)
+    layout = out / 'template_layout.json'
+    lib = root / 'lib'
     subprocess.run([sys.executable, SCRIPTS / 'extract_template.py', *files, '--layout', layout,
                     '--library', lib, '--fresh'], check=True, stdout=subprocess.DEVNULL)
     original = HL.load_index(lib)

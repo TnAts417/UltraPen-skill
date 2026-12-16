@@ -343,7 +343,7 @@ def main():
         units = A.shape[0] / CS.CELL_SIZE if square else ppu
         gid = W.add(ch, A, base, units, 'T', note=note, on=old.get('on', True) if old else True, square=square)
         if gid and old:                          # the same box read again: the user's choices for it stay
-            for k in ('ok', 'w', 'mw'):
+            for k in ('ok', 'w', 'mw', 'adj'):
                 if k in old:
                     W.idx['glyphs'][-1][k] = old[k]
         if touches and gid:

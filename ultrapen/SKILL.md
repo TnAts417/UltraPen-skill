@@ -115,7 +115,9 @@ punctuation); 10 sentences and up to 8 formulas come from the sheet.
 - `--preview` writes `hwcs/template/preview*.png` (the sheet typeset with the library, or printed
   glyphs on a first template): view it for layout problems; the look is not final.
 
-For Chinese sheets, `start` and `plan` use PyMuPDF's offline Droid Sans Fallback for
+For Chinese sheets the planner lists missing characters and extra copies separately. Fill the first
+copy of each missing character before additional variants, ordered by use on the sheet.
+Both `start` and `plan` use PyMuPDF's offline Droid Sans Fallback for
 prompts and the printed preview. If planning lists missing code points, pass
 `--cjk-font PATH` to the same command with a local font covering the listed characters.
 The ruled sentences still calibrate Latin spacing. Chinese characters come from the boxes.
