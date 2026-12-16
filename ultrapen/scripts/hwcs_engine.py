@@ -83,6 +83,7 @@ def set_style(cfg):
 # hand-tuned values; calibrate.py measures the writer's own values from natural sentences/formulas and
 # stores them in <library>/style.json, which Lib() loads and set_library() applies.
 DEFAULT_HAND = {
+    'han_gap': 0.0,          # correction between adjacent Han bodies
     # text
     'letter_space': 0.09,      # extra advance after every letter
     'word_space': 0.58,        # space between words
@@ -1768,6 +1769,7 @@ def para_chunks(text, size=1.0, color=None, bold_all=False, key=None, wsalt=None
         color = C('body')
     segs = parse_inline(text)
     cjk = not text.isascii() and any(CS.is_cjk(ch) and ch not in '“”‘’' for ch in text)
+    previous_han = False
     opening = False
     chunks = []
     pending_gap = 0.0
@@ -1799,13 +1801,22 @@ def para_chunks(text, size=1.0, color=None, bold_all=False, key=None, wsalt=None
                 if part == '':
                     continue
                 if part.startswith(' '):
+                    previous_han = False
                     pending_gap = space_w()
                     glue = False
                     continue
                 part_key(norm_word(part))
                 first = part[0] if cjk and kind == 'text' else None
                 single = first is not None and CS.is_cjk(first)
+                han = single and CS.is_han(first)
                 wb = word_box(part, size, bold, col, exact=single)
+                if previous_han and han and HAND['han_gap']:
+                    pending_gap = HAND['han_gap'] * size
+                    prev = chunks[-1][0]
+                    if pending_gap < 0 and prev.items and wb.items:
+                        limit = ink_right(prev.items[-1]) - prev.w - ink_left(wb.items[0])
+                        pending_gap = max(pending_gap, min(0, limit))
+                previous_han = han
                 if hl:
                     mark_hl(wb)
                 # Join forbidden boundaries before fitting, even across markup.
@@ -1820,6 +1831,7 @@ def para_chunks(text, size=1.0, color=None, bold_all=False, key=None, wsalt=None
                 words = not single
                 pending_gap = 0.0
         else:
+            previous_han = False
             part_key(norm_word(content))
             st = St(size, False, bold, 0, col)
             mc = hchunks(math_atoms(content, st), st)

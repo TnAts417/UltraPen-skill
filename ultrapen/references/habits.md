@@ -145,6 +145,7 @@ The editor has sliders for the nine most used; set the rest by asking the agent 
 
 | 参数 Key | 名称 Name | 默认 Default | 说明 Meaning |
 |---|---|---|---|
+| `han_gap` | 汉字间距<br>Han spacing | 0 | 相邻汉字的额外间距（x 高）。负值收紧，正值放宽。<br>Extra space between adjacent Han characters in x-heights. Negative values tighten the line. |
 | `word_space` | 词间距<br>word space | 0.58 | 两个词之间空多宽（x 高）。调大更松散，调小更紧凑、字也能写大一点。<br>Space between two words (x-heights). Larger is airier; smaller is tighter and lets the writing be bigger. |
 | `letter_space` | 字间距<br>letter space | 0.09 | 每个字母后面额外多空的宽度（x 高）。调大字母分得更开。<br>Extra space after every letter (x-heights). Larger spreads the letters apart. |
 | `word_space_jitter` | 词间距的随机变化<br>word space jitter | 0.07 | 每个词间距随机多一点或少一点的幅度（x 高）。0 表示所有词间距一样。<br>How much each word space varies at random (x-heights). 0 makes every word space the same. |

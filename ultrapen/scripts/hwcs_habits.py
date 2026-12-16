@@ -17,6 +17,9 @@ GROUPS = [
 
 # key: (group, 中文名, English name, 中文说明, English explanation)
 HABITS = {
+    'han_gap': ('text', '汉字间距', 'Han spacing',
+                '相邻汉字的额外间距（x 高）。负值收紧，正值放宽。',
+                'Extra space between adjacent Han characters in x-heights. Negative values tighten the line.'),
     'word_space': ('text', '词间距', 'word space',
                    '两个词之间空多宽（x 高）。调大更松散，调小更紧凑、字也能写大一点。',
                    'Space between two words (x-heights). Larger is airier; smaller is tighter and lets the writing be bigger.'),

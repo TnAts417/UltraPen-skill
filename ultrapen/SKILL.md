@@ -120,7 +120,10 @@ copy of each missing character before additional variants, ordered by use on the
 Both `start` and `plan` use PyMuPDF's offline Droid Sans Fallback for
 prompts and the printed preview. If planning lists missing code points, pass
 `--cjk-font PATH` to the same command with a local font covering the listed characters.
-The ruled sentences still calibrate Latin spacing. Chinese characters come from the boxes.
+Copy the short Chinese prompts at your usual spacing. The planner adds up to two runs of
+4–16 Han characters alongside the Latin lines. Boxes provide shapes. Only legible runs with
+clear gaps calibrate spacing between adjacent Han characters. Check `style.json` for
+`han_gap` evidence or override it in config.json under `hand` (x-heights, default 0).
 
 Send `hwcs/template/template.pdf` with the page count, the writing time and these instructions:
 - Box pages: one character per box, placed like the small example at the top of each page. Every

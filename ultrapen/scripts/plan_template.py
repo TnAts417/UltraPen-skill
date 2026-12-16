@@ -205,6 +205,24 @@ def allocate(freq, real, effort, returning, extra=''):
 
 
 # --------------------------------------------------------------------------- natural sentences
+def han_sentences(blocks, available):
+    # Two short runs fit alongside the ten Latin prompts at the 4 mm guide.
+    from itertools import groupby
+    lines = []
+    for block in blocks:
+        for kind, text, _, _ in E.parse_inline(block_text(block) or ''):
+            if kind != 'text':
+                continue
+            for han, chars in groupby(text, CS.is_han):
+                if han:
+                    line = ''.join(chars)[:16]
+                    if len(line) >= 4 and line not in lines and set(line) <= available:
+                        lines.append(line)
+                        if len(lines) == 2:
+                            return lines
+    return lines
+
+
 def text_candidates(blocks):
     """plain body-text fragments of 4+ words, 22-36 characters, from paragraphs and list items:
     (block, text, starts a clause?, ends one?) - a formula next to the text does not count as a boundary"""
@@ -502,6 +520,11 @@ def main():
     sentences, from_sheet = pick_sentences(text_candidates(blocks), nsent, freq) if nsent else ([], 0)
     if nsent and from_sheet < nsent:
         notes.append(f'only {from_sheet} sentences found on the sheet; {nsent - from_sheet} generic ones added')
+
+    if a.sentences is None and 'han_gap' not in ev:
+        han = han_sentences(blocks, set(real) | set(need))
+        sentences.extend(han)
+        from_sheet += len(han)
 
     # 3. dry run (the writer's library when there is one, else printed glyphs)
     import hwcs_sketch as SK

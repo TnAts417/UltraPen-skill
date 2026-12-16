@@ -174,6 +174,36 @@ def estimate_slant(cl, base_fn, xh):
 
 
 # --------------------------------------------------------------------------- text lines
+def han_gaps(n, text):
+    """Estimate body advances from whitespace between known glyphs, including split radicals."""
+    if len(text) < 4 or not all(map(CS.is_han, text)):
+        return []
+    cols = np.flatnonzero((n < THR).any(axis=0))
+    gaps = np.diff(cols)
+    count = len(text) - 1
+    if np.count_nonzero(gaps > 1) < count:
+        return []
+    ranked = np.argsort(gaps)
+    if len(gaps) > count and gaps[ranked[-count]] == gaps[ranked[-count - 1]]:
+        return []
+    cuts = np.sort(ranked[-count:] + 1)
+    widths, centres, offsets = [], [], []
+    for ch, xs in zip(text, np.split(cols, cuts)):
+        variants = [v for v in E.LIB.by.get(ch, []) if v.square]
+        if not variants:
+            return []
+        width = med([v.ir - v.il for v in variants])
+        widths.append((xs[-1] + 1 - xs[0]) / width)
+        centres.append((xs[0] + xs[-1] + 1) / 2)
+        offsets.append(med([(v.il + v.ir - v.w) / 2 for v in variants]))
+    # A misplaced cut or a missing character makes the implied scale inconsistent.
+    unit = med(widths)
+    if any(abs(w / unit - 1) > 0.3 for w in widths):
+        return []
+    advances = np.diff(np.array(centres) / unit - offsets)
+    return [float(a - CS.CELL_SIZE) for a in advances if abs(a - CS.CELL_SIZE) < CS.CELL_SIZE / 3]
+
+
 def analyze_text(n, text, xh_guess):
     words = text.split()
     if not words:
@@ -947,7 +977,8 @@ def damp_sup_raise(P0, P, ev, k=SUP_K, cap=SUP_CAP):
 
 
 # style.json evidence key -> the parameters it sets (for merging an earlier calibration with a new one)
-EV_PARAMS = {'width_scale': ['width_scale'], 'word_space': ['word_space'], 'letter_space': ['letter_space'],
+EV_PARAMS = {'han_gap': ['han_gap'],
+             'width_scale': ['width_scale'], 'word_space': ['word_space'], 'letter_space': ['letter_space'],
              'slant': ['slant'], 'word_dy': ['word_dy'], 'word_size': ['word_size'], 'jit_y': ['jit_y'],
              'jit_size': ['jit_size'], 'line_tilt': ['line_tilt'],
              'script_scale': ['script_scale', 'script_scale2', 'sub_factor'], 'script_digit': ['script_digit'],
@@ -983,6 +1014,8 @@ def merge_habits(P_old, ev_old, P_new, ev_new):
             if isinstance(P_old.get(par), float) and isinstance(P_new.get(par), float) and n0 + n1 > 0:
                 P[par] = (n0 * P_old[par] + n1 * P_new[par]) / (n0 + n1)
         e = dict(ev_new[key])
+        if key == 'han_gap':
+            e['pairs'] += ev_old[key]['pairs']
         for k in EV_COUNT:
             if k in e:
                 e[k] = n0 + n1
@@ -1335,6 +1368,19 @@ def calibrate(libdir, bands, source, harvest_glyphs=True, keep=False, dry=False,
             old = {}
     if keep and lib.hand:
         P0.update(lib.hand)
+    # Do not use Han strokes as Latin letter, word or formula scale evidence.
+    all_bands = bands
+    bands, samples = [], []
+    for b in all_bands:
+        if b['kind'] == 'text' and any(map(CS.is_han, b['text'])):
+            b.setdefault('xh_hint', 30.0)
+            samples.append(han_gaps(b['n'], b['text']))
+        else:
+            bands.append(b)
+    gaps = [g for line in samples for g in line]
+    if not bands and len(gaps) < 3:
+        log('calibration: insufficient separated Han pairs')
+        return None
     # x-height hints: free-form pages have none -> take the median of the text lines first
     for b in bands:
         if b.get('xh_hint') is None and b['kind'] == 'text':
@@ -1396,8 +1442,14 @@ def calibrate(libdir, bands, source, harvest_glyphs=True, keep=False, dry=False,
                                          if m['ok'] else f"skipped ({m.get('why')})"))
         P = updates(P, T, M, ev)
     P = damp_sup_raise(P0, P, ev)
+    if len(gaps) >= 3:
+        P['han_gap'] = med(gaps)
+        ev['han_gap'] = {'lines': sum(bool(line) for line in samples), 'pairs': len(gaps)}
     if old.get('evidence'):
         P, ev = merge_habits(P0, old['evidence'], P, ev)
+    if 'han_gap' in ev:
+        info = ev['han_gap']
+        log(f"Han spacing: {info['lines']} lines, {info['pairs']} pairs, correction {P['han_gap']:+.3f} x-heights")
     T, M = measure(bands, P)
     res1 = residuals(T, M)
     for b, m in zip([b for b in bands if b['kind'] == 'math'], M):
@@ -1414,6 +1466,7 @@ def calibrate(libdir, bands, source, harvest_glyphs=True, keep=False, dry=False,
         return P
     os.makedirs(os.path.join(libdir, 'review'), exist_ok=True)
     os.makedirs(os.path.join(libdir, 'natural'), exist_ok=True)
+    bands = all_bands
     lines = [{'name': b['name'], 'kind': b['kind'], 'content': b.get('text', b.get('latex'))} for b in bands]
     style = {'version': 1, 'created': datetime.datetime.now().isoformat(timespec='seconds'),
              'source': '+'.join(x for x in (old.get('source'), source) if x),
